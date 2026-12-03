@@ -464,7 +464,11 @@ class ts_ema(RollingOperator):
         power = torch.arange(n, 0, -1, dtype=operand.dtype, device=operand.device)
         weights = alpha ** power
         weights /= weights.sum()
-        return (weights * operand).sum(dim=-1)
+        # Match Factor Foundry's EMA across different stock-panel widths.
+        total = torch.zeros(operand.shape[:-1], dtype=torch.float64, device=operand.device)
+        for offset, weight in enumerate(weights.unbind()):
+            total.add_(weight * operand[..., offset])
+        return total.to(operand.dtype)
 
 
 class ts_cov(PairRollingOperator):
